@@ -430,7 +430,7 @@ public class MainActivity extends Activity implements IReporter {
             return getString(R.string.log_manager_removed,
                     line.substring(0, line.length() - removed.length()));
         }
-        String missingKsud = "libksud.so not found in ";
+        String missingKsud = "ksud not found in ";
         if (line.startsWith(missingKsud)) {
             return getString(R.string.log_ksud_not_found, line.substring(missingKsud.length()));
         }
@@ -1301,28 +1301,31 @@ public class MainActivity extends Activity implements IReporter {
 
     // ---- SU manager picker --------------------------------------------------
 
-    /** One candidate: an app that actually ships libksud.so. */
+    /** One candidate: an app whose lib dir holds a ksud executable. */
     private static final class SuManagerEntry {
         final String packageName;
         final CharSequence label;
+        final File ksud;
 
-        SuManagerEntry(String pkg, CharSequence label) {
+        SuManagerEntry(String pkg, CharSequence label, File ksud) {
             this.packageName = pkg;
             this.label = label;
+            this.ksud = ksud;
         }
     }
 
-    /** Every installed app carrying libksud.so in its native lib dir - exactly
-     *  the set ExploitRunner.stageAssets() can use, so anything listed here is
-     *  guaranteed to pass the runtime check too. */
+    /** Every installed app KsudLocator can name a ksud executable in - exactly the set
+     *  ExploitRunner.stageAssets() can use, so anything listed here is guaranteed to pass
+     *  the runtime check too. Covers both the fixed libksud.so and a randomised daemon name. */
     private List<SuManagerEntry> scanSuManagers() {
         List<SuManagerEntry> out = new ArrayList<>();
         PackageManager pm = getPackageManager();
         for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
             if (ai.packageName.equals(getPackageName())) continue;
             if (ai.nativeLibraryDir == null) continue;
-            if (!new File(ai.nativeLibraryDir, "libksud.so").exists()) continue;
-            out.add(new SuManagerEntry(ai.packageName, pm.getApplicationLabel(ai)));
+            File ksud = KsudLocator.find(ai);
+            if (ksud == null) continue;
+            out.add(new SuManagerEntry(ai.packageName, pm.getApplicationLabel(ai), ksud));
         }
         out.sort((a, b) -> a.label.toString().compareToIgnoreCase(b.label.toString()));
         return out;
