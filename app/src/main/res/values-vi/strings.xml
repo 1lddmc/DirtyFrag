@@ -13,7 +13,7 @@
     <string name="su_manager">Trình quản lý SU</string>
     <string name="su_manager_required">Chưa chọn - bắt buộc</string>
     <string name="su_manager_selected">"%1$s  (%2$s)"</string>
-    <string name="su_manager_not_found">Không tìm thấy ứng dụng có libksud.so</string>
+    <string name="su_manager_not_found">Không tìm thấy trình quản lý Root khả dụng</string>
     <string name="select">Chọn</string>
     <string name="autorun">Tự động chạy</string>
     <string name="autorun_expert">Tự động chạy (Chuyên gia)</string>
@@ -88,7 +88,7 @@
     <string name="log_buffer_retry">Hãy đổi sang giá trị khác và thử lại.</string>
     <string name="log_no_manager">chưa chọn trình quản lý SU</string>
     <string name="log_manager_removed">%1$s không còn được cài đặt</string>
-    <string name="log_ksud_not_found">không tìm thấy libksud.so trong %1$s</string>
+    <string name="log_ksud_not_found">không tìm thấy ksud trong %1$s</string>
     <string name="log_not_vulnerable">vá: THIẾT BỊ KHÔNG BỊ ẢNH HƯỞNG</string>
     <string name="log_exception">ngoại lệ: %1$s</string>
     <string name="log_reason_prefs">ĐỌC TÙY CHỌN THẤT BẠI</string>

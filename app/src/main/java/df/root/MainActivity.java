@@ -91,7 +91,7 @@ public class MainActivity extends Activity implements IReporter {
      *  /data/user_de/0/df.root/, so every pref the exploit depends on must live
      *  there, not in credential-protected storage. */
     private Context mDeCtx;
-    /** Package name of the SU manager whose libksud.so gets staged, or null. */
+    /** Package name of the SU manager whose ksud binary gets staged, or null. */
     private String suManagerPkg;
     private CharSequence suManagerLabel;
     /** A failed run locks the Run button until reboot (page-cache patch). */
@@ -571,9 +571,10 @@ public class MainActivity extends Activity implements IReporter {
         mExec.execute(this::refreshRecovery);
 
         // SU Manager card: upstream 3.2 deleted the bundled assets/ksud, so the
-        // exploit stages libksud.so out of the chosen manager's
-        // nativeLibraryDir and refuses to run without one. Only apps that
-        // actually ship that library are offered.
+        // exploit stages the chosen manager's own ksud out of its native lib dir
+        // and refuses to run without one. Only apps KsudLocator can point at a
+        // ksud binary are offered - by the fixed libksud.so name, or, for a
+        // manager that randomises the packed identity, by its package name.
         loadSuManagerPref();
         binding.rowSuManager.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -1326,9 +1327,11 @@ public class MainActivity extends Activity implements IReporter {
         }
     }
 
-    /** Every installed app KsudLocator can name a ksud executable in - exactly the set
-     *  ExploitRunner.stageAssets() can use, so anything listed here is guaranteed to pass
-     *  the runtime check too. Covers both the fixed libksud.so and a randomised daemon name. */
+    /** Every installed app KsudLocator can name a ksud binary in - exactly the set
+     *  ExploitRunner.stageAssets() can use, so anything listed here is guaranteed to
+     *  pass the runtime check too. Two routes: the fixed libksud.so the KernelSU
+     *  family and SukiSU Ultra package, and, for a manager that randomises the packed
+     *  identity, its own package name. */
     private List<SuManagerEntry> scanSuManagers() {
         List<SuManagerEntry> out = new ArrayList<>();
         PackageManager pm = getPackageManager();
@@ -1344,7 +1347,7 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     /** Restores the saved selection, dropping it if that app is gone or no
-     *  longer ships libksud.so. */
+     *  longer answers with a ksud binary. */
     private void loadSuManagerPref() {
         SharedPreferences sp = mDeCtx.getSharedPreferences("dfroot", MODE_PRIVATE);
         String saved = sp.getString("su_manager", null);
@@ -1481,8 +1484,11 @@ public class MainActivity extends Activity implements IReporter {
 
     /** Writes the DE pref that bootstrap.c reads as su_manager, then unlocks Run. */
     private void selectSuManager(SuManagerEntry e) {
+        // commit(), not apply(): bootstrap.c parses the XML file itself rather than
+        // reading the in-memory SharedPreferences, so a queued apply that had not
+        // reached the disk yet would leave it staging the previous package's ksud.
         mDeCtx.getSharedPreferences("dfroot", MODE_PRIVATE)
-                .edit().putString("su_manager", e.packageName).apply();
+                .edit().putString("su_manager", e.packageName).commit();
         suManagerPkg = e.packageName;
         suManagerLabel = e.label;
         binding.suManagerSubtitle.setText(getString(R.string.su_manager_selected, e.label, e.packageName));
